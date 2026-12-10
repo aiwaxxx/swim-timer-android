@@ -6,12 +6,15 @@ on:
 
 # Produces an optimised, unsigned release APK plus the matching apksigner/zipalign
 # tools. Signing happens offline with the release keystore, which never touches GitHub.
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -34,3 +37,10 @@ jobs:
         with:
           name: release-unsigned
           path: out/
+      - name: Publish outputs to ci-output branch
+        run: |
+          cd out
+          git init -q -b ci-output
+          git -c user.name=ci -c user.email=ci@local add -A
+          git -c user.name=ci -c user.email=ci@local commit -qm "Build ${{ github.run_number }} from ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-output
